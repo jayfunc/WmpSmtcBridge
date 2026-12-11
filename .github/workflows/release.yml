@@ -1,0 +1,121 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v (for example 1.0.0)"
+        required: true
+        default: "0.0.0-dev"
+      publish_release:
+        description: "Create a GitHub release (unchecked: upload the build artifact only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:EVENT_NAME -eq 'push') {
+            $tag = $env:REF_NAME
+            $version = $tag -replace '^v', ''
+          } else {
+            $version = $env:INPUT_VERSION.Trim() -replace '^v', ''
+            $tag = "v$version"
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$') {
+            throw "Invalid version '$version'. Use a tag such as v1.0.0 or a version such as 1.0.0."
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Building version $version (tag $tag)"
+
+      - name: Build
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet build src\WmpSmtcBridge.Plugin\WmpSmtcBridge.Plugin.csproj -c Release "-p:Version=$env:VERSION" --nologo
+          dotnet build src\WmpSmtcBridge.Setup\WmpSmtcBridge.Setup.csproj -c Release "-p:Version=$env:VERSION" --nologo
+
+      - name: Package
+        id: package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $package = Join-Path $env:GITHUB_WORKSPACE 'package'
+          $release = Join-Path $env:GITHUB_WORKSPACE 'release'
+          New-Item -ItemType Directory -Force -Path $package, $release | Out-Null
+
+          Copy-Item -Path src\WmpSmtcBridge.Plugin\bin\Release\WmpSmtcBridge.Plugin.dll -Destination $package
+          Copy-Item -Path src\WmpSmtcBridge.Setup\bin\Release\WmpSmtcBridge.Setup.exe -Destination $package
+          Copy-Item -Path scripts\install.cmd, scripts\uninstall.cmd, scripts\install.zh-CN.cmd, scripts\uninstall.zh-CN.cmd -Destination $package
+          Copy-Item -Path README.md, README.zh-CN.md, packaging\START-HERE.txt -Destination $package
+
+          Get-ChildItem -Path $package -Filter *.cmd | ForEach-Object {
+            $content = Get-Content -Path $_.FullName -Raw
+            $content = $content -replace "`r?`n", "`r`n"
+            [IO.File]::WriteAllText($_.FullName, $content, (New-Object Text.UTF8Encoding($false)))
+          }
+
+          $zipName = "WmpSmtcBridge-$env:VERSION.zip"
+          $zipPath = Join-Path $release $zipName
+          Compress-Archive -Path (Join-Path $package '*') -DestinationPath $zipPath -Force
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash
+          "$hash  $zipName" | Set-Content -Path (Join-Path $release 'SHA256SUMS.txt') -Encoding ascii
+
+          "zip=$zipPath" >> $env:GITHUB_OUTPUT
+          "name=$zipName" >> $env:GITHUB_OUTPUT
+          Write-Host "Created $zipName ($hash)"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WmpSmtcBridge-${{ steps.version.outputs.version }}
+          path: |
+            release/*.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ github.event_name == 'push' || github.event.inputs.publish_release == 'true' }}
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: WMP SMTC Bridge ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          body_path: .github/RELEASE_BODY.md
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+          files: |
+            release/*.zip
+            release/SHA256SUMS.txt
+          fail_on_unmatched_files: true

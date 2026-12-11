@@ -1,0 +1,21 @@
+WMP SMTC Bridge
+===============
+
+Windows 10 / 11 with legacy Windows Media Player (wmplayer.exe).
+
+Install
+-------
+1. Close Windows Media Player completely.
+2. Run install.cmd (English) or install.zh-CN.cmd (Chinese).
+3. Approve the UAC prompt.
+4. Start Windows Media Player and play something.
+
+Uninstall
+---------
+Close Windows Media Player, then run uninstall.cmd (or uninstall.zh-CN.cmd).
+
+Notes
+-----
+- The binaries are unsigned; Windows may show SmartScreen or UAC warnings.
+- Log: %LOCALAPPDATA%\WmpSmtcBridge\bridge.log
+- Documentation: README.md (English), README.zh-CN.md (Chinese)
