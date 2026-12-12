@@ -112,3 +112,7 @@ dotnet run --project tools\SmtcProbe -- art Microsoft.Windows.MediaPlayer64 art.
 - COM 注册需要 `InprocServer32\<version>` 版本子键和 ProgID；只写根项会导致激活失败（已验证）。
 - 插件 DLL 由 WMP 持有，升级或卸载前必须先退出 WMP。
 - 若修改插件 CLSID，需要同步安装器里的 `PluginClsid` 常量。
+
+## 许可
+
+[MIT](LICENSE)

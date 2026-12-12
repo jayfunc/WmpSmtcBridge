@@ -19,3 +19,4 @@ Notes
 - The binaries are unsigned; Windows may show SmartScreen or UAC warnings.
 - Log: %LOCALAPPDATA%\WmpSmtcBridge\bridge.log
 - Documentation: README.md (English), README.zh-CN.md (Chinese)
+- License: MIT (see LICENSE)

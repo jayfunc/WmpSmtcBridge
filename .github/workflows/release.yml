@@ -76,7 +76,7 @@ jobs:
           Copy-Item -Path src\WmpSmtcBridge.Plugin\bin\Release\WmpSmtcBridge.Plugin.dll -Destination $package
           Copy-Item -Path src\WmpSmtcBridge.Setup\bin\Release\WmpSmtcBridge.Setup.exe -Destination $package
           Copy-Item -Path scripts\install.cmd, scripts\uninstall.cmd, scripts\install.zh-CN.cmd, scripts\uninstall.zh-CN.cmd -Destination $package
-          Copy-Item -Path README.md, README.zh-CN.md, packaging\START-HERE.txt -Destination $package
+          Copy-Item -Path README.md, README.zh-CN.md, packaging\START-HERE.txt, LICENSE -Destination $package
 
           Get-ChildItem -Path $package -Filter *.cmd | ForEach-Object {
             $content = Get-Content -Path $_.FullName -Raw

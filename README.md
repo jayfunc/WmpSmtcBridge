@@ -112,3 +112,7 @@ Verified on Windows 11 (10.0.26300) with WMP 12:
 - COM registration needs the `InprocServer32\<version>` subkey and a ProgID; writing only the root entry fails activation (verified).
 - The plug-in DLL is held by WMP; exit WMP before upgrading or uninstalling.
 - If you change the plug-in CLSID, update the `PluginClsid` constant in the installer too.
+
+## License
+
+[MIT](LICENSE)
